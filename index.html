@@ -41,7 +41,7 @@
   <section id="ecran-import" class="ecran">
     <div class="carte">
       <h2>📥 Importer les fichiers des élèves</h2>
-      <p class="aide">Fichiers <b>Mes_donnees_EPS_NOM_Prenom.xlsx</b> exportés depuis l'appli élève TirsHand (bouton « Exporter mes résultats »). Vous pouvez en choisir plusieurs à la fois. Les tirs et les bilans sont rattachés aux élèves de Mes Apps EPS par nom, prénom et classe, sans doublon si un fichier est importé deux fois.</p>
+      <p class="aide">Fichiers <b>Mes_donnees_EPS_NOM_Prenom.xlsx</b> exportés depuis l'appli élève TirsHand (bouton « Exporter mes résultats »). Vous pouvez en choisir plusieurs à la fois. Les tirs et les bilans sont rattachés aux élèves de MesAppsEPS Prof par nom, prénom et classe, sans doublon si un fichier est importé deux fois.</p>
       <label class="depot" id="depot" for="imp-fichiers"><span class="grand">📂</span><b>Choisir ou déposer des fichiers .xlsx</b><span class="aide">Plusieurs fichiers acceptés</span></label>
       <input type="file" id="imp-fichiers" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
       <label class="coche"><input type="checkbox" id="imp-creer"><span>Créer les élèves absents de ma liste (sinon leurs données sont ignorées)</span></label>
@@ -88,8 +88,8 @@
 
 <dialog id="confid" class="fenetre">
   <h2>🔒 Confidentialité</h2>
-  <p><b>Données utilisées :</b> la liste des élèves de Mes Apps EPS (nom, prénom, classe), puis pour chaque tir la date, le match, la zone, le type de tir et le résultat, ainsi que le bilan des équipes (score, projet tactique, co-évaluation). Les fichiers importés sont ceux que les élèves exportent depuis l'appli TirsHand. <b>Finalité :</b> analyser les tirs des équipes et suivre leurs projets tactiques en EPS.</p>
-  <p><b>Stockage :</b> tout reste dans ce navigateur, dans la base locale de Mes Apps EPS. Il n'y a ni serveur, ni compte, ni cookie, ni statistiques de visite. Les données ne quittent l'appareil que si vous exportez vous-même un fichier.</p>
+  <p><b>Données utilisées :</b> la liste des élèves de MesAppsEPS Prof (nom, prénom, classe), puis pour chaque tir la date, le match, la zone, le type de tir et le résultat, ainsi que le bilan des équipes (score, projet tactique, co-évaluation). Les fichiers importés sont ceux que les élèves exportent depuis l'appli TirsHand. <b>Finalité :</b> analyser les tirs des équipes et suivre leurs projets tactiques en EPS.</p>
+  <p><b>Stockage :</b> tout reste dans ce navigateur, dans la base locale de MesAppsEPS Prof. Il n'y a ni serveur, ni compte, ni cookie, ni statistiques de visite. Les données ne quittent l'appareil que si vous exportez vous-même un fichier.</p>
   <p><b>Vidéo :</b> la caméra sert seulement à l'image différée. Aucune vidéo n'est enregistrée, envoyée ou conservée : les images restent quelques secondes en mémoire et sont effacées quand on quitte l'écran Vidéo.</p>
   <p><b>Responsabilité :</b> l'appli est utilisée sous la responsabilité du chef d'établissement (responsable de traitement), qui l'inscrit au registre des traitements et assure l'information des familles.</p>
   <p><b>Hébergement :</b> l'appli est téléchargée depuis GitHub Pages, qui enregistre l'adresse IP des visiteurs dans ses journaux techniques.</p>

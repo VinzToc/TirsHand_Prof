@@ -1,6 +1,6 @@
 /* TirsHand Prof — cartes de tirs des équipes, projets tactiques, import des fichiers élèves (EPS · Handball)
-   Intégrée à Mes Apps EPS : identifiant d'application « tirshand » (le même que l'appli élève, pour réunir les données).
-   100 % local : base partagée de Mes Apps EPS (eps-core.js, non modifié). Aucune donnée envoyée sur Internet. */
+   Intégrée à MesAppsEPS Prof : identifiant d'application « tirshand » (le même que l'appli élève, pour réunir les données).
+   100 % local : base partagée de MesAppsEPS Prof (eps-core.js, non modifié). Aucune donnée envoyée sur Internet. */
 (function () {
 'use strict';
 
@@ -43,7 +43,7 @@ function confirmer(texte) {
   });
 }
 
-/* ───────── Données (base Mes Apps EPS) ───────── */
+/* ───────── Données (base MesAppsEPS Prof) ───────── */
 let L = [];          // élèves
 let classe = lsGet('tirshand_prof_classe') || '';
 const lignesDe = e => { const d = (e.ext || {})[APP]; return d && Array.isArray(d.lignes) ? d.lignes : []; };
@@ -182,7 +182,7 @@ function tirsCourants() {
 
 function rendreMatch() {
   const el = $('#ecran-match');
-  if (!L.length) { el.innerHTML = `<div class="carte"><h2>🏁 Match</h2><p>Aucune liste d'élèves sur cet appareil. Chargez-la dans l'onglet <b>📥 Import</b>, ou ouvrez d'abord le portail Mes Apps EPS dans ce navigateur.</p></div>`; return; }
+  if (!L.length) { el.innerHTML = `<div class="carte"><h2>🏁 Match</h2><p>Aucune liste d'élèves sur cet appareil. Chargez-la dans l'onglet <b>📥 Import</b>, ou ouvrez d'abord le portail MesAppsEPS Prof dans ce navigateur.</p></div>`; return; }
   if (!courant) return rendrePrepa(el);
   const T = tirsCourants(), st = stats(T);
   const joueurs = courant.joueurs.map(id => L.find(x => x.id === id)).filter(Boolean);
@@ -264,7 +264,7 @@ function rendrePrepa(el) {
   el.innerHTML = `
   <div class="carte">
     <h2>🏁 Nouveau match</h2>
-    <p class="aide">Vous notez les tirs d'une équipe. Chaque tir est enregistré sur la fiche du tireur dans Mes Apps EPS.</p>
+    <p class="aide">Vous notez les tirs d'une équipe. Chaque tir est enregistré sur la fiche du tireur dans MesAppsEPS Prof.</p>
     ${selectClasse('m-classe')}
     <div class="choix-titre">Équipe observée</div>
     <div class="grille g4">${EQUIPES.map(n => `<button class="btn choix${prepa.equipe === n ? ' sel' : ''}" data-eq="${n}">Éq. ${n}</button>`).join('')}</div>
@@ -376,7 +376,7 @@ function rendreBilan() {
     const ligne = { Date: g.date, Match: g.label, 'N° tir': 'Bilan', Score: b.Score || `${st.buts}-${g.scoreAdv ?? 0}`, 'Projet tactique': ph };
     if (b['Co-évaluation']) ligne['Co-évaluation'] = b['Co-évaluation'];
     for (const id of g.membres.keys()) await majLignes(id, X => X.filter(l => !(l.Date === g.date && l.Match === g.label && l['N° tir'] === 'Bilan')).concat([{ ...ligne }]));
-    projet = { choix: [], texte: '' }; await chargerEleves(); rendreBilan(); toast('✅ Projet enregistré dans Mes Apps EPS.');
+    projet = { choix: [], texte: '' }; await chargerEleves(); rendreBilan(); toast('✅ Projet enregistré dans MesAppsEPS Prof.');
   };
   $('#suppr-match', el).onclick = async () => {
     if (!await confirmer(`Supprimer le match « ${g.label} » du ${dateFr(g.date)} (${g.tirs.length} tirs et son bilan) ? Cette action est définitive.`)) return;
@@ -409,7 +409,7 @@ function rendreSuivi() {
     h += `</div>`;
   }
   h += `<div class="carte"><h2>⬇️ Exporter</h2>
-    <div class="ligne-boutons"><button class="btn btn-accent" id="exp-tout">⬇ Fichier compilé Mes Apps EPS (.xlsx)</button><button class="btn" id="exp-app">⬇ TirsHand seule (.xlsx)</button></div>
+    <div class="ligne-boutons"><button class="btn btn-accent" id="exp-tout">⬇ Fichier compilé MesAppsEPS Prof (.xlsx)</button><button class="btn" id="exp-app">⬇ TirsHand seule (.xlsx)</button></div>
     <div class="ligne-boutons"><button class="btn btn-danger" id="effacer-app">🗑️ Effacer les données de l'appli</button></div></div>`;
   el.innerHTML = h;
   brancherClasse(el, 's-classe', () => { eleveVu = null; rendreSuivi(); });
@@ -446,7 +446,7 @@ async function importer(fichiers) {
   if (tot) toast(`✅ ${tot} fiche(s) élève mise(s) à jour. Voir l'onglet Bilan.`);
 }
 function infoListe() {
-  $('#liste-info').textContent = L.length ? `${L.length} élèves dans Mes Apps EPS sur cet appareil (${classes().length} classe(s)).` : 'Aucune liste sur cet appareil : chargez le fichier .xlsx de Mes Apps EPS ou l\'export Pronote (.csv), ou ouvrez d\'abord le portail Mes Apps EPS dans ce navigateur.';
+  $('#liste-info').textContent = L.length ? `${L.length} élèves dans MesAppsEPS Prof sur cet appareil (${classes().length} classe(s)).` : 'Aucune liste sur cet appareil : chargez le fichier .xlsx de MesAppsEPS Prof ou l\'export Pronote (.csv), ou ouvrez d\'abord le portail MesAppsEPS Prof dans ce navigateur.';
   $('#imp-creer').checked = !L.length;
 }
 function initImport() {
