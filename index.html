@@ -50,8 +50,7 @@
     <div class="carte">
       <h2>👥 Liste des élèves</h2>
       <p class="aide" id="liste-info"></p>
-      <label class="btn btn-accent" for="liste-fichier" style="display:inline-flex;align-items:center">👥 Charger la liste d'élèves (.xlsx / .csv)</label>
-      <input type="file" id="liste-fichier" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <p class="aide">Pour récupérer ou actualiser la liste : bouton <b>👥 Import des élèves depuis MesAppsEPS</b> du bandeau, en haut de l’écran.</p>
     </div>
   </section>
   <section id="ecran-video" class="ecran">
@@ -120,6 +119,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script src="nouveautes.js" defer></script>
+<script src="portail-barre.js" data-pdc="prof" defer></script>
 <script src="footer.js" data-pdc="prof" defer></script>
 </body>
 </html>

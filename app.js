@@ -182,7 +182,7 @@ function tirsCourants() {
 
 function rendreMatch() {
   const el = $('#ecran-match');
-  if (!L.length) { el.innerHTML = `<div class="carte"><h2>🏁 Match</h2><p>Aucune liste d'élèves sur cet appareil. Chargez-la dans l'onglet <b>📥 Import</b>, ou ouvrez d'abord le portail MesAppsEPS Prof dans ce navigateur.</p></div>`; return; }
+  if (!L.length) { el.innerHTML = `<div class="carte"><h2>🏁 Match</h2><p>Aucune liste d'élèves sur cet appareil. Utilisez le bouton <b>👥 Import des élèves depuis MesAppsEPS</b> du bandeau en haut de l'écran.</p></div>`; return; }
   if (!courant) return rendrePrepa(el);
   const T = tirsCourants(), st = stats(T);
   const joueurs = courant.joueurs.map(id => L.find(x => x.id === id)).filter(Boolean);
@@ -446,7 +446,7 @@ async function importer(fichiers) {
   if (tot) toast(`✅ ${tot} fiche(s) élève mise(s) à jour. Voir l'onglet Bilan.`);
 }
 function infoListe() {
-  $('#liste-info').textContent = L.length ? `${L.length} élèves dans MesAppsEPS Prof sur cet appareil (${classes().length} classe(s)).` : 'Aucune liste sur cet appareil : chargez le fichier .xlsx de MesAppsEPS Prof ou l\'export Pronote (.csv), ou ouvrez d\'abord le portail MesAppsEPS Prof dans ce navigateur.';
+  $('#liste-info').textContent = L.length ? `${L.length} élèves dans MesAppsEPS Prof sur cet appareil (${classes().length} classe(s)).` : 'Aucune liste sur cet appareil : utilisez le bouton « 👥 Import des élèves depuis MesAppsEPS » du bandeau en haut de l\'écran.';
   $('#imp-creer').checked = !L.length;
 }
 function initImport() {
@@ -455,10 +455,6 @@ function initImport() {
   ['dragenter', 'dragover'].forEach(t => d.addEventListener(t, e => { e.preventDefault(); d.classList.add('survol'); }));
   ['dragleave', 'drop'].forEach(t => d.addEventListener(t, e => { e.preventDefault(); d.classList.remove('survol'); }));
   d.addEventListener('drop', e => { const f = [...e.dataTransfer.files].filter(x => /\.xlsx$/i.test(x.name)); if (f.length) importer(f); else toast('Déposez des fichiers .xlsx'); });
-  $('#liste-fichier').onchange = async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { const r = await EPS.importFile(f); toast(`✅ ${r.add} élève(s) ajouté(s), ${r.upd} mis à jour`); await chargerEleves(); infoListe(); } catch (x) { toast('❌ ' + esc(x.message || x)); }
-  };
 }
 
 async function effacerTout() {
