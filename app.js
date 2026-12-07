@@ -96,6 +96,14 @@ const sourceMatch = g => g.prof ? '👩‍🏫 Saisi par le professeur' : `📱 
 
 /* ───────── Envoi vers SuiviProf (colonne « 📲 Bilan d'application ») ─────────
    Une séance = tous les matchs d'une date pour une classe. Par élève : zone de tir favorite, efficacité, buts / tentatives. */
+function choisirSeanceSuiviProf() {
+  if (!window.SPSend) return;
+  const G = new Map();
+  for (const g of matchs()) { const k = g.date + '|' + (g.classe || ''); if (!G.has(k)) G.set(k, { date: g.date, cl: g.classe || '', n: 0, m: [] }); const o = G.get(k); o.n += g.tirs.length; o.m.push(g.label); }
+  SPSend.pick({ titre: '📤 Envoyer une séance vers SuiviProf', list: [...G.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).map(o => ({
+    lab: `${dateFr(o.date)} · ${o.cl || 'classe ?'} · ${o.m.length} match(s)`, sub: `${o.n} tir(s) · ${o.m.join(', ')}`, go: () => envoyerSuiviProf(o.date, o.cl) })) });
+}
+if (window.SPSend) SPSend.auto(choisirSeanceSuiviProf, 1200);
 function envoyerSuiviProf(date, cl) {
   if (!window.SPSend) return;
   const G = matchs(cl).filter(g => g.date === date), par = new Map();

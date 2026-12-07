@@ -10,6 +10,8 @@
    }) */
 (function(){
 const SPK='SuiviProfEPS_carnet_v1';
+/* Ouverture depuis SuiviProf (« + » → Bilan d'application) : ?sp={"cl":classe,"sid":séance} */
+const SPQ=(()=>{try{return JSON.parse(new URLSearchParams(location.search).get('sp')||'null')}catch(e){return null}})();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const frD=d=>String(d||'').split('-').reverse().join('/');
 const grpOf=e=>(Array.isArray(e.groupes)?e.groupes:String(e.groupes??'').split('|')).map(x=>String(x).trim()).filter(Boolean);
@@ -40,7 +42,7 @@ async function open(P){
  const D=await match(P.rows||[]);
  if(!D.length)return modal(`<h3>Rien à envoyer</h3><p>Aucun élève de cette séance n'a été retrouvé dans la base Mes Apps EPS. Importe la classe dans le portail, puis réessaie.</p><div class="sps-row"><button class="sps-no" data-x>Fermer</button></div>`);
  const cls=Object.keys(K.classes).sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));
- const fit=cl=>D.filter(x=>inCl(x.e,cl)).length;let best=cls[0],bs=-1;cls.forEach(c=>{const v=fit(c);if(v>bs){bs=v;best=c}});
+ const fit=cl=>D.filter(x=>inCl(x.e,cl)).length;let best=cls[0],bs=-1;cls.forEach(c=>{const v=fit(c);if(v>bs){bs=v;best=c}});if(SPQ&&cls.includes(SPQ.cl))best=SPQ.cl;
  const seances=(K0,cl)=>(K0.classes[cl].cycles||[]).flatMap(c=>(c.seances||[]).filter(x=>!x.annulee).map(x=>({c,x}))).sort((a,b)=>String(a.x.date).localeCompare(String(b.x.date)));
  const exist=(K0,cl)=>{for(const c of K0.classes[cl].cycles||[])for(const x of c.seances||[])for(const col of x.cols||[])if(col.type==='appb'&&col.o&&col.o.app===P.app&&col.o.key===P.key)return{c,x,col};return null};
  const ex1=D[0].v&&D[0].v.it||[];
@@ -49,7 +51,7 @@ async function open(P){
   <label>Séance<select id="spse"></select></label><div id="spi" class="sps-i"></div>
   <div class="sps-row"><button class="sps-no" data-x>Annuler</button><button class="sps-go" id="spok">Envoyer</button></div>`,ov=>{
   const q=s=>ov.querySelector(s);
-  const upd=()=>{const cl=q('#spcl').value,L=seances(K,cl),ex=exist(K,cl),pre=ex?ex.x.id:((L.find(o=>o.x.date===P.date)||L.filter(o=>o.x.date<=P.date).pop()||{}).x||{}).id;
+  const upd=()=>{const cl=q('#spcl').value,L=seances(K,cl),ex=exist(K,cl),pre=ex?ex.x.id:SPQ&&SPQ.cl===cl&&L.some(o=>o.x.id===SPQ.sid)?SPQ.sid:((L.find(o=>o.x.date===P.date)||L.filter(o=>o.x.date<=P.date).pop()||{}).x||{}).id;
    q('#spse').innerHTML=L.length?L.map(o=>`<option value="${esc(o.x.id)}" ${o.x.id===pre?'selected':''}>${esc(frD(o.x.date))}${o.x.titre?' · '+esc(o.x.titre):''} · ${esc(o.c.nom||'')}</option>`).join(''):'<option value="">Aucune séance dans cette classe</option>';
    const n=fit(cl);q('#spi').className='sps-i '+(n&&L.length?'ok':'ko');
    q('#spi').textContent=(ex?'Cette colonne existe déjà (séance du '+frD(ex.x.date)+') : elle sera mise à jour. ':L.length&&!L.some(o=>o.x.date===P.date)?'Aucune séance le '+frD(P.date)+' dans cette classe : choisis la séance. ':'')+`${n} élève(s) de ${cl} dans ce bilan.`};
@@ -62,7 +64,7 @@ async function open(P){
    c.vals=c.vals||{};Object.values(c.vals).forEach(r=>{if(r)delete r[col.id]});
    const ids=D.filter(x=>inCl(x.e,cl));ids.forEach(x=>{(c.vals[x.e.id]=c.vals[x.e.id]||{})[col.id]=x.v});
    try{localStorage.setItem(SPK,JSON.stringify(K2));ov.remove();const msg=`✅ Colonne ${ex?'mise à jour':'ajoutée'} dans SuiviProf (${ids.length} élève(s), ${cl}).`;
-    if(P.done)P.done(msg,true);else modal(`<h3>Envoyé</h3><p>${esc(msg)}</p><div class="sps-row"><a class="sps-go" style="text-decoration:none;border-radius:10px;padding:10px 16px;font-weight:800" href="https://vinztoc.github.io/SuiviProf_EPS/" target="_blank" rel="noopener">Ouvrir SuiviProf</a><button class="sps-no" data-x>Fermer</button></div>`)}
+    if(P.done)P.done(msg,true);if(SPQ)modal(`<h3>Envoyé</h3><p>${esc(msg)}</p><p>Retourne dans l'onglet SuiviProf : la colonne y est déjà.</p><div class="sps-row"><button class="sps-no" data-x>Rester ici</button><button class="sps-go" id="spcl2">Fermer cet onglet</button></div>`,o=>o.querySelector('#spcl2').onclick=()=>{window.close();setTimeout(()=>o.remove(),300)});else if(!P.done)modal(`<h3>Envoyé</h3><p>${esc(msg)}</p><div class="sps-row"><a class="sps-go" style="text-decoration:none;border-radius:10px;padding:10px 16px;font-weight:800" href="https://vinztoc.github.io/SuiviProf_EPS/" target="_blank" rel="noopener">Ouvrir SuiviProf</a><button class="sps-no" data-x>Fermer</button></div>`)}
    catch(e){q('#spi').className='sps-i ko';q('#spi').textContent='❌ Écriture impossible dans SuiviProf.'}}})}
 /* Petit sélecteur de séance enregistrée (liste datée) puis envoi */
 function pick(P){/* P = {titre, list:[{lab, sub, go:()=>…}]} */
@@ -71,5 +73,7 @@ function pick(P){/* P = {titre, list:[{lab, sub, go:()=>…}]} */
   <div class="sps-row"><button class="sps-no" data-x>Annuler</button><button class="sps-go" id="spn">Continuer</button></div>`,ov=>{
   const s=ov.querySelector('#spl'),pv=()=>{ov.querySelector('#spv').textContent=P.list[+s.value].sub||''};s.onchange=pv;pv();
   ov.querySelector('#spn').onclick=()=>{const x=P.list[+s.value];ov.remove();x.go()}})}
-window.SPSend={open,pick,frD};
+/* Lance l'envoi automatiquement quand l'appli a été ouverte depuis SuiviProf */
+function auto(fn,ms){if(!SPQ)return;const go=()=>setTimeout(()=>{try{fn()}catch(e){console.error(e)}},ms||900);document.readyState==='complete'?go():addEventListener('load',go)}
+window.SPSend={open,pick,frD,auto,fromSP:!!SPQ};
 })();
