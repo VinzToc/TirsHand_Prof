@@ -94,6 +94,25 @@ function matchs(filtreClasse) {
 }
 const sourceMatch = g => g.prof ? '👩‍🏫 Saisi par le professeur' : `📱 Noté par ${[...g.membres.values()].map(nomEl).map(esc).join(', ')} (appli élève)`;
 
+/* ───────── Envoi vers SuiviProf (colonne « 📲 Bilan d'application ») ─────────
+   Une séance = tous les matchs d'une date pour une classe. Par élève : zone de tir favorite, efficacité, buts / tentatives. */
+function envoyerSuiviProf(date, cl) {
+  if (!window.SPSend) return;
+  const G = matchs(cl).filter(g => g.date === date), par = new Map();
+  for (const g of G) for (const t of g.tirs) {
+    const id = t.eleve.id; let o = par.get(id);
+    if (!o) { o = { e: t.eleve, tirs: [], m: new Set(), equipe: false }; par.set(id, o); }
+    o.tirs.push(t); o.m.add(g.label); if (!g.prof) o.equipe = true;
+  }
+  const rows = [...par.values()].map(o => {
+    const st = stats(o.tirs), fav = ZONES.slice().sort((a, b) => st.z[b].n - st.z[a].n || st.z[b].buts - st.z[a].buts)[0], ef = pct(st.buts, st.n);
+    const det = ZONES.filter(z => st.z[z].n).map(z => `${z} : ${st.z[z].buts}/${st.z[z].n} (${pct(st.z[z].buts, st.z[z].n)} %)`).join(' · ');
+    return { e: o.e, v: { it: [['Zone favorite', st.n ? fav : '–'], ['Efficacité', st.n ? ef + ' %' : '–', st.n ? (ef >= 50 ? 'ok' : 'ko') : ''], ['Buts / tirs', `${st.buts}/${st.n}`]],
+      x: [`${o.m.size} match(s) : ${[...o.m].join(', ')}`, det ? 'Par zone : ' + det : '', `Arrêts du gardien : ${st.arrets} · hors cadre : ${st.hc}`, o.equipe ? 'Tirs de l\'équipe notés par l\'élève (appli élève).' : ''].filter(Boolean).join('\n') } };
+  });
+  SPSend.open({ app: 'tirshand', appn: 'TirsHand', ic: '🤾', date, key: date + '|' + cl, nom: 'Tirs · ' + dateFr(date).slice(0, 5), show: 3, rows, done: m => toast(m) });
+}
+
 /* ───────── Statistiques ───────── */
 function stats(tirs) {
   const z = {}, ty = {};
@@ -355,8 +374,9 @@ function rendreBilan() {
       ${ZONES.map(z => { const x = sa.z[z], y = st.z[z]; return `<tr><td>${z}</td><td>${x.buts}/${x.n}${x.n ? ' · ' + pct(x.buts, x.n) + ' %' : ''}</td><td>${y.buts}/${y.n}${y.n ? ' · ' + pct(y.buts, y.n) + ' %' : ''}</td><td>${x.n && y.n ? fl(x.buts / x.n, y.buts / y.n) : ''}</td></tr>`; }).join('')}
       <tr><td><b>Total</b></td><td><b>${pct(sa.buts, sa.n)} %</b></td><td><b>${pct(st.buts, st.n)} %</b></td><td>${fl(sa.n ? sa.buts / sa.n : 0, st.n ? st.buts / st.n : 0)}</td></tr></table></div>`;
   }
-  h += `<div class="ligne-boutons"><button class="btn btn-danger" id="suppr-match">🗑️ Supprimer ce match</button></div>`;
+  h += `<div class="ligne-boutons"><button class="btn" id="b-sps" style="background:#0f7b6c;color:#fff">📤 Envoyer la séance du ${dateFr(g.date)} vers SuiviProf</button><button class="btn btn-danger" id="suppr-match">🗑️ Supprimer ce match</button></div>`;
   el.innerHTML = h;
+  $('#b-sps', el).onclick = () => envoyerSuiviProf(g.date, g.classe);
 
   brancherClasse(el, 'b-classe', () => { bilanVu = null; rendreBilan(); });
   $('#b-match', el).onchange = e => { bilanVu = e.target.value; projet = { choix: [], texte: '' }; rendreBilan(); };

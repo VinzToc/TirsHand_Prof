@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.1.0",
+    "date": "2026-12-07",
+    "items": [
+      "Nouveau bouton « 📤 Envoyer la séance vers SuiviProf » (onglet Bilan) : tous les matchs de la date choisie sont réunis et une colonne « Bilan d'application » est créée dans le carnet SuiviProf avec, pour chaque élève : zone de tir favorite, efficacité (%) et buts / tentatives (détail par zone en touchant la case)."
+    ]
+  },
+  {
     "v": "1.0.11",
     "date": "2026-12-06",
     "items": [
