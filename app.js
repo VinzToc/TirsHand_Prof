@@ -588,6 +588,128 @@ function initVideo() {
 }
 
 
+/* ───────── Réception des QR codes de l'appli élève ─────────
+   Format défini dans TirsHand (élève) : « TIRSHAND1 » + JSON {e:[nom,prénom,classe], p, t, m:[[date, match, tirs, n°s, bilan], …]}
+   Chaque match reçu remplace, pour cet élève, les lignes du même match (date + nom du match) : l'élève peut renvoyer
+   son QR après une correction, et un QR scanné deux fois ne crée pas de doublon. */
+const QRP = 'TIRSHAND1';
+const QR_ALPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01';
+const QR_RES = ['But', 'Arrêt', 'Hors cadre'];
+let recusQR = [];
+
+function decoderQR(t) {
+  t = String(t || '').trim(); if (!t.startsWith(QRP)) return null;
+  try {
+    const o = JSON.parse(t.slice(QRP.length));
+    return o && Array.isArray(o.e) && o.e.length >= 2 && Array.isArray(o.m) ? o : null;
+  } catch (x) { return null; }
+}
+function trouverEleve(nom, prenom, classe) {
+  const n = EPS.norm;
+  let a = L.filter(e => n(e.nom) === n(nom) && n(e.prenom) === n(prenom));
+  if (!a.length) a = L.filter(e => n(e.nom) === n(prenom) && n(e.prenom) === n(nom)); // nom et prénom inversés
+  if (a.length > 1 && classe) { const c = a.filter(e => n(e.classe) === n(classe)); if (c.length === 1) return c[0]; }
+  return a.length === 1 ? a[0] : null;
+}
+function lignesDuMatch(item) {
+  const [date, match, tirs, nums, bilan] = item, R = [];
+  [...String(tirs || '')].forEach((ch, i) => {
+    const k = QR_ALPH.indexOf(ch); if (k < 0) return;
+    R.push({ Date: date, Match: match, 'N° tir': Array.isArray(nums) ? +nums[i] : i + 1, Zone: ZONES[Math.floor(k / 9)], 'Type de tir': TYPES[Math.floor(k / 3) % 3], 'Résultat': QR_RES[k % 3] });
+  });
+  if (Array.isArray(bilan)) {
+    const b = { Date: date, Match: match, 'N° tir': 'Bilan', Score: bilan[0] || '', 'Projet tactique': bilan[1] || '' };
+    if (bilan[2]) b['Co-évaluation'] = bilan[2];
+    R.push(b);
+  }
+  return R;
+}
+async function recevoirQR(texte) {
+  const o = decoderQR(texte);
+  if (!o) return { warn: 1, t: '❌ Ce n\'est pas un QR code TirsHand (élève)' };
+  const [nom, prenom, classeQ] = o.e;
+  await chargerEleves();
+  let e = trouverEleve(nom, prenom, classeQ);
+  if (!e && $('#imp-creer').checked) { await EPS.putEleve({ nom, prenom, classe: classeQ }); await chargerEleves(); e = trouverEleve(nom, prenom, classeQ); }
+  const qui = `${prenom} ${String(nom).toUpperCase()}${classeQ ? ' (' + classeQ + ')' : ''}`;
+  const page = o.t > 1 ? ` · QR ${o.p}/${o.t}` : '';
+  if (!e) {
+    const t = `⚠️ ${qui} introuvable dans la liste de cet appareil${page}. Cochez « Créer les élèves absents » ou vérifiez l'orthographe.`;
+    journalQR(t, 'att'); return { warn: 1, t };
+  }
+  let nbT = 0;
+  const matchsRecus = o.m.filter(it => Array.isArray(it) && it[0] && it[1]);
+  const cles = new Set(matchsRecus.map(it => it[0] + '|' + it[1]));
+  const nouvelles = matchsRecus.flatMap(lignesDuMatch);
+  nbT = nouvelles.filter(l => l['N° tir'] !== 'Bilan').length;
+  await majLignes(e.id, X => X.filter(l => !cles.has(l.Date + '|' + l.Match)).concat(nouvelles));
+  await chargerEleves();
+  const t = `✅ ${qui} · ${matchsRecus.length} match${matchsRecus.length > 1 ? 's' : ''} · ${nbT} tir${nbT > 1 ? 's' : ''}${page}`;
+  journalQR(t, ''); return { warn: 0, t };
+}
+function journalQR(t, cls) {
+  recusQR.unshift({ t, cls, h: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) });
+  recusQR = recusQR.slice(0, 60);
+  const j = $('#qr-recus');
+  if (j) j.innerHTML = recusQR.map(x => `<div class="${x.cls}">${esc(x.h)} · ${esc(x.t)}</div>`).join('');
+  const lg = document.createElement('div'); lg.textContent = t; $('#scan-log').prepend(lg);
+}
+
+let scanFlux = null, scanOn = false, dernierTxt = '', dernierT = 0, detecteur = null;
+const dejaLus = new Map(); // QR déjà enregistrés pendant cette ouverture de l'appli
+async function ouvrirScanner() {
+  if (scanOn) return;
+  videoEffacer(); // la caméra ne sert qu'à une chose à la fois
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('⚠️ Caméra indisponible sur cet appareil.');
+  try { scanFlux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
+  catch (x) { return toast('⚠️ Accès à la caméra refusé. Autorisez la caméra dans le navigateur.'); }
+  try { const tr = scanFlux.getVideoTracks()[0], cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (x) { /* mise au point par défaut */ }
+  const v = $('#scan-video'); v.srcObject = scanFlux; await v.play().catch(() => {});
+  $('#scan').classList.add('on'); $('#scan').setAttribute('aria-hidden', 'false'); $('#scan-log').innerHTML = ''; scanOn = true;
+  try { detecteur = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null; } catch (x) { detecteur = null; }
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const lire = async () => {
+    if (detecteur) { try { const r = await detecteur.detect(v); return r && r.length && r[0].rawValue ? r[0].rawValue : null; } catch (x) { detecteur = null; } }
+    const k = Math.min(1, 1024 / v.videoWidth); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+    cx.drawImage(v, 0, 0, cv.width, cv.height);
+    const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'attemptBoth' });
+    return r && r.data;
+  };
+  const tour = async () => {
+    if (!scanOn) return;
+    if (v.videoWidth) {
+      const txt = await lire();
+      if (scanOn && txt && (txt !== dernierTxt || Date.now() - dernierT > 4000)) {
+        dernierTxt = txt; dernierT = Date.now();
+        let m;
+        if (dejaLus.has(txt)) m = { warn: 0, t: '↺ Déjà reçu : ' + dejaLus.get(txt).replace(/^✅ /, '') };
+        else {
+          try { m = await recevoirQR(txt); } catch (x) { m = { warn: 1, t: '❌ ' + (x.message || x) }; }
+          if (!m.warn) dejaLus.set(txt, m.t);
+        }
+        const f = $('#scan-flash'); f.textContent = m.t; f.classList.toggle('warn', !!m.warn); f.hidden = false;
+        try { navigator.vibrate && navigator.vibrate(m.warn ? [200, 100, 200] : 60); } catch (x) { /* pas de vibreur */ }
+        clearTimeout(f._t); f._t = setTimeout(() => { f.hidden = true; }, m.warn ? 5000 : 2500);
+      }
+    }
+    if (scanOn) setTimeout(tour, detecteur ? 90 : 150);
+  };
+  tour();
+}
+function fermerScanner() {
+  scanOn = false;
+  if (scanFlux) { scanFlux.getTracks().forEach(t => t.stop()); scanFlux = null; }
+  const v = $('#scan-video'); if (v) v.srcObject = null;
+  $('#scan').classList.remove('on'); $('#scan').setAttribute('aria-hidden', 'true');
+  if (ecran === 'bilan') rendreBilan();
+  if (ecran === 'suivi') rendreSuivi();
+}
+function initScanner() {
+  $('#btn-scan').onclick = ouvrirScanner;
+  $('#scan-fermer').onclick = fermerScanner;
+  document.addEventListener('visibilitychange', () => { if (document.hidden && scanOn) fermerScanner(); });
+}
+
 /* ───────── Navigation ───────── */
 let ecran = 'match';
 function montrer(nom) {
@@ -608,7 +730,7 @@ async function init() {
   $('#lien-confid').onclick = () => $('#confid').showModal();
   $('#confid [data-fermer]').onclick = () => $('#confid').close();
   $('#btn-effacer-tout').onclick = effacerTout;
-  initVideo(); initImport();
+  initVideo(); initImport(); initScanner();
   await chargerEleves();
   toutRendre();
 }

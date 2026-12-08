@@ -39,6 +39,12 @@
   <section id="ecran-bilan" class="ecran"></section>
   <section id="ecran-suivi" class="ecran"></section>
   <section id="ecran-import" class="ecran">
+    <div class="carte accent">
+      <h2>📲 Recevoir par QR code</h2>
+      <p class="aide">Dans TirsHand (élève), l'élève touche <b>« 📲 QR code pour le prof »</b> (onglet Carnet ou fin du Bilan). Scannez son écran : ses tirs et ses bilans sont enregistrés tout de suite sur sa fiche (nom, prénom, classe). S'il y a plusieurs QR codes, scannez-les tous, dans n'importe quel ordre. Un QR scanné deux fois ne crée pas de doublon.</p>
+      <button class="btn btn-accent btn-large" id="btn-scan">📷 Scanner un QR élève</button>
+      <div id="qr-recus" class="journal"></div>
+    </div>
     <div class="carte">
       <h2>📥 Importer les fichiers des élèves</h2>
       <p class="aide">Fichiers <b>Mes_donnees_EPS_NOM_Prenom.xlsx</b> exportés depuis l'appli élève TirsHand (bouton « Exporter mes résultats »). Vous pouvez en choisir plusieurs à la fois. Les tirs et les bilans sont rattachés aux élèves de MesAppsEPS Prof par nom, prénom et classe, sans doublon si un fichier est importé deux fois.</p>
@@ -87,7 +93,7 @@
 
 <dialog id="confid" class="fenetre">
   <h2>🔒 Confidentialité</h2>
-  <p><b>Données utilisées :</b> la liste des élèves de MesAppsEPS Prof (nom, prénom, classe), puis pour chaque tir la date, le match, la zone, le type de tir et le résultat, ainsi que le bilan des équipes (score, projet tactique, co-évaluation). Les fichiers importés sont ceux que les élèves exportent depuis l'appli TirsHand. <b>Finalité :</b> analyser les tirs des équipes et suivre leurs projets tactiques en EPS.</p>
+  <p><b>Données utilisées :</b> la liste des élèves de MesAppsEPS Prof (nom, prénom, classe), puis pour chaque tir la date, le match, la zone, le type de tir et le résultat, ainsi que le bilan des équipes (score, projet tactique, co-évaluation). Les données reçues sont celles que les élèves transmettent depuis l'appli TirsHand : fichier exporté ou QR code scanné avec la caméra de cet appareil (la caméra lit seulement le QR code, aucune image n'est enregistrée). <b>Finalité :</b> analyser les tirs des équipes et suivre leurs projets tactiques en EPS.</p>
   <p><b>Stockage :</b> tout reste dans ce navigateur, dans la base locale de MesAppsEPS Prof. Il n'y a ni serveur, ni compte, ni cookie, ni statistiques de visite. Les données ne quittent l'appareil que si vous exportez vous-même un fichier.</p>
   <p><b>Vidéo :</b> la caméra sert seulement à l'image différée. Aucune vidéo n'est enregistrée, envoyée ou conservée : les images restent quelques secondes en mémoire et sont effacées quand on quitte l'écran Vidéo.</p>
   <p><b>Responsabilité :</b> l'appli est utilisée sous la responsabilité du chef d'établissement (responsable de traitement), qui l'inscrit au registre des traitements et assure l'information des familles.</p>
@@ -107,11 +113,18 @@
   </div>
 </dialog>
 
+<div id="scan" aria-hidden="true"><div class="scanbox" role="dialog" aria-label="Lecture des QR codes élèves">
+  <div class="scanhd"><b>📷 Scannez le QR code TirsHand de l'élève</b><button class="btn" id="scan-fermer" type="button">✕ Fermer</button></div>
+  <div class="scanview"><video id="scan-video" playsinline muted></video><i class="ret"></i><div class="flash" id="scan-flash" hidden></div></div>
+  <div class="scanlog" id="scan-log"></div>
+</div></div>
+
 <div id="toast" class="toast" role="status" hidden></div>
 
 <script src="./version.js"></script>
 <script src="./eps-core.js"></script>
 <script src="./sp-send.js"></script>
+<script src="./lib/jsQR-1.4.0.js"></script>
 <script src="./app.js"></script>
 <script>
 document.getElementById('version').textContent = APP_VERSION;

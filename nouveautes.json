@@ -1,5 +1,12 @@
 [
   {
+    "v": "1.2.0",
+    "date": "2026-12-08",
+    "items": [
+      "Nouveau : « 📷 Scanner un QR élève » (onglet Import). Scannez le QR code affiché par l'appli TirsHand de l'élève : ses tirs et ses bilans sont enregistrés tout de suite sur sa fiche (nom, prénom, classe). Un QR scanné deux fois ne crée pas de doublon ; un QR renvoyé après une correction remplace l'ancien match."
+    ]
+  },
+  {
     "v": "1.1.1",
     "date": "2026-12-07",
     "items": [

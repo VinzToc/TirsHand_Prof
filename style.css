@@ -162,3 +162,16 @@ textarea,select,input[type=text]{width:100%;font:inherit;font-size:1rem;border-r
 tr.cliquable{cursor:pointer}
 tr.cliquable:hover td{background:rgba(255,255,255,.05)}
 @media (max-width:520px){.onglet span{font-size:.75rem}.titre{font-size:1.2rem}}
+
+/* Lecture des QR codes élèves */
+#scan{position:fixed;inset:0;z-index:260;background:rgba(3,6,20,.88);display:none;align-items:center;justify-content:center;padding:12px}
+#scan.on{display:flex}
+.scanbox{width:min(100%,480px);background:#13213f;border:1px solid var(--bord);border-radius:20px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.scanhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.scanview{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#000}
+.scanview video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanview .ret{position:absolute;inset:12%;border:3px solid var(--a1);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.3);pointer-events:none}
+.scanview .flash{white-space:pre-line;position:absolute;left:8px;right:8px;bottom:8px;padding:10px 12px;border-radius:12px;font-weight:800;text-align:center;background:rgba(13,138,72,.95)}
+.scanview .flash.warn{background:rgba(199,36,46,.95)}
+.scanlog{margin-top:10px;max-height:24vh;overflow:auto;font-size:.9rem}
+.scanlog div{padding:6px 8px;border-bottom:1px solid var(--bord)}

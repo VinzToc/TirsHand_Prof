@@ -7,6 +7,7 @@ const FICHIERS = ['footer.js','portail-barre.js','nouveautes.js','nouveautes.jso
   './version.js',
   './app.js',
   './sp-send.js',
+  './lib/jsQR-1.4.0.js',
   './style.css',
   './eps-core.js',
   './manifest.webmanifest',
